@@ -27,7 +27,7 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const pendingNameRef = useRef<string | undefined>(undefined);
-  const syncPromiseRef = useRef<Promise<void> | null>(null);
+  const syncPromiseRef = useRef<Promise<boolean> | null>(null);
 
   const pushRoute = useCallback((next: AppRoute, replace = false) => {
     setRoute(next);
@@ -52,17 +52,17 @@ export default function App() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const performProfileSync = useCallback(async (customName?: string) => {
+  const performProfileSync = useCallback(async (customName?: string): Promise<boolean> => {
     if (syncPromiseRef.current) {
-      await syncPromiseRef.current;
+      const priorOk = await syncPromiseRef.current;
       // Only re-sync if the caller explicitly supplied a fullName (e.g. registration form)
       if (!customName) {
-        return;
+        return priorOk;
       }
     }
 
     const nameToSync = customName ?? pendingNameRef.current;
-    const task = (async () => {
+    const task = (async (): Promise<boolean> => {
       setProfileError(null);
       try {
         const synced = await syncProfile(nameToSync);
@@ -70,16 +70,26 @@ export default function App() {
         if (nameToSync && pendingNameRef.current === nameToSync) {
           pendingNameRef.current = undefined;
         }
+        return true;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Unable to connect to your account.';
+        const isUnauth =
+          typeof err === 'object' &&
+          err !== null &&
+          'status' in err &&
+          (err as { status?: unknown }).status === 401;
+        const message = isUnauth
+          ? 'Your session could not be verified. Please sign in again.'
+          : err instanceof Error
+            ? err.message
+            : 'Unable to connect to your account.';
         setProfileError(message);
+        return false;
       }
     })();
 
     syncPromiseRef.current = task;
     try {
-      await task;
+      return await task;
     } finally {
       if (syncPromiseRef.current === task) {
         syncPromiseRef.current = null;
@@ -122,12 +132,14 @@ export default function App() {
       if (fullName) {
         pendingNameRef.current = fullName;
       }
-      await performProfileSync(fullName);
-      pushRoute('/dashboard', true);
-      notify(
-        'success',
-        isRegistration ? 'Welcome to TaskFlow! Your account is ready.' : 'Signed in successfully.',
-      );
+      const syncedOk = await performProfileSync(fullName);
+      if (syncedOk) {
+        pushRoute('/dashboard', true);
+        notify(
+          'success',
+          isRegistration ? 'Welcome to TaskFlow! Your account is ready.' : 'Signed in successfully.',
+        );
+      }
     },
     [notify, performProfileSync, pushRoute],
   );
