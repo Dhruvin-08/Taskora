@@ -137,9 +137,36 @@ If you prefer hosting on Supabase instead of Google Cloud SQL:
 2. Execute [`supabase/schema.sql`](./supabase/schema.sql) to create `users`, `tasks`, constraints, indexes, triggers, and forced RLS policies.
 3. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and server-only `SUPABASE_SERVICE_ROLE_KEY` in your hosting environment.
 
-## Deploying to Google Cloud Run
+## Deploying to Vercel
 
-TaskFlow listens on `0.0.0.0:${PORT:-3000}` and serves both the Express `/api/*` backend and the built Vite SPA from `dist/` when `NODE_ENV=production`. Use Google AI Studio's **Publish** workflow to deploy directly to Cloud Run with managed Cloud SQL connectivity.
+This repository is ready to deploy on **Vercel** using Vite for the static frontend (`dist/`) and a Vercel Function (`api/index.ts`) wrapping the shared Express API (`src/app.ts`).
+
+### 1. Required Vercel Environment Variables
+Add these in **Vercel Project Settings → Environment Variables** (no `DATABASE_URL` string required; discrete parameters only):
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `SQL_HOST` | Yes | Public TCP host/IP of your PostgreSQL server (Unix sockets like `/app/cloudsql/...` are not reachable from Vercel) |
+| `SQL_PORT` | No | Defaults to `5432` (set to your pooler port if different, e.g., `6543`) |
+| `SQL_SSL` | Yes (TCP) | Set to `true` or `require` for TLS-verified connections |
+| `SQL_USER` | Yes | PostgreSQL data user |
+| `SQL_PASSWORD` | Yes | PostgreSQL user password |
+| `SQL_DB_NAME` | Yes | Database name containing `users` and `tasks` |
+| `FIREBASE_PROJECT_ID` | Optional | Overrides `projectId` from `firebase-applet-config.json` for server-side token verification |
+| `VITE_FIREBASE_*` | Optional | Overrides public client web config from `firebase-applet-config.json` |
+
+### 2. External Database Networking
+- AI Studio's managed Cloud SQL host uses a local Unix domain socket (`/app/cloudsql/...`) that **cannot** be reached directly from Vercel Serverless Functions.
+- Before deploying, enable a publicly reachable TLS TCP endpoint on your PostgreSQL database (for Cloud SQL: enable Public IP + SSL + authorized networks or connect via a managed pooler/proxy; alternatively point `SQL_*` to any external TLS-enabled PostgreSQL database loaded with the same schema).
+- Serverless pooling automatically caps `pg.Pool` to `max: 3`, `idleTimeoutMillis: 10000`, and `allowExitOnIdle: true` when `VERCEL` is detected.
+
+### 3. Firebase Authorized Domains
+Add your Vercel production domain (e.g., `your-app.vercel.app`) and custom domain under **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In popups succeed.
+
+### 4. Deploy
+1. Push this repository to GitHub/GitLab/Bitbucket.
+2. Import the repository in Vercel (`vercel.json` configures `framework: "vite"`, `buildCommand: "npm run build"`, `outputDirectory: "dist"`, and ordered `/api/*` → `/api/index` and SPA → `/index.html` rewrites).
+3. Add the environment variables above and deploy.
 
 ## Manual Verification Checklist
 
@@ -147,7 +174,7 @@ TaskFlow listens on `0.0.0.0:${PORT:-3000}` and serves both the Express `/api/*`
 2. Create a task and confirm it appears in the list and updates the statistics cards.
 3. Edit the task title, description, priority, and due date and verify persistence.
 4. Change status inline (`Pending` → `In Progress` → `Completed`) and verify counts update.
-5. Delete a task through the confirmation dialog and confirm removal.
+5. Delete a task by holding the delete button for 3 seconds and confirm removal.
 6. Log out and confirm navigating to `/dashboard` redirects to `/login`.
 7. Sign in with a second account and verify neither account can view, edit, or delete the other's tasks.
-8. Refresh the browser and verify authenticated state and tasks persist.
+8. Refresh the browser directly on `/dashboard`, `/login`, and `/register` to confirm SPA fallback routing and session persistence.
