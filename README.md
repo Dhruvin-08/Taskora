@@ -142,22 +142,18 @@ If you prefer hosting on Supabase instead of Google Cloud SQL:
 This repository is ready to deploy on **Vercel** using Vite for the static frontend (`dist/`) and a Vercel Function (`api/index.ts`) wrapping the shared Express API (`src/app.ts`).
 
 ### 1. Required Vercel Environment Variables
-Add these in **Vercel Project Settings → Environment Variables** (no `DATABASE_URL` string required; discrete parameters only):
+Add either **`DATABASE_URL`** (recommended for Neon / Supabase / pooled PostgreSQL) **or** the discrete `SQL_*` variables in **Vercel Project Settings → Environment Variables**:
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `SQL_HOST` | Yes | Public TCP host/IP of your PostgreSQL server (Unix sockets like `/app/cloudsql/...` are not reachable from Vercel) |
-| `SQL_PORT` | No | Defaults to `5432` (set to your pooler port if different, e.g., `6543`) |
-| `SQL_SSL` | Yes (TCP) | Set to `true` or `require` for TLS-verified connections |
-| `SQL_USER` | Yes | PostgreSQL data user |
-| `SQL_PASSWORD` | Yes | PostgreSQL user password |
-| `SQL_DB_NAME` | Yes | Database name containing `users` and `tasks` |
+| `DATABASE_URL` | Option A (recommended) | Full `postgres://` or `postgresql://` URL (e.g., from Neon). TLS is automatically enabled for remote hosts (`sslmode=require` / non-loopback). |
+| `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` | Option B | Discrete parameters (used by AI Studio Cloud SQL Unix socket; supports optional `SQL_PORT` and `SQL_SSL=true`). |
 | `FIREBASE_PROJECT_ID` | Optional | Overrides `projectId` from `firebase-applet-config.json` for server-side token verification |
 | `VITE_FIREBASE_*` | Optional | Overrides public client web config from `firebase-applet-config.json` |
 
 ### 2. External Database Networking
 - AI Studio's managed Cloud SQL host uses a local Unix domain socket (`/app/cloudsql/...`) that **cannot** be reached directly from Vercel Serverless Functions.
-- Before deploying, enable a publicly reachable TLS TCP endpoint on your PostgreSQL database (for Cloud SQL: enable Public IP + SSL + authorized networks or connect via a managed pooler/proxy; alternatively point `SQL_*` to any external TLS-enabled PostgreSQL database loaded with the same schema).
+- On Vercel, configure `DATABASE_URL` pointing to your Neon (or other TLS-enabled TCP PostgreSQL) database with the schema pushed (`npx drizzle-kit push --config=src/db/drizzle.config.ts --force`).
 - Serverless pooling automatically caps `pg.Pool` to `max: 3`, `idleTimeoutMillis: 10000`, and `allowExitOnIdle: true` when `VERCEL` is detected.
 
 ### 3. Firebase Authorized Domains

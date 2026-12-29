@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { HoldToDeleteButton } from './HoldToDeleteButton';
 
@@ -15,22 +15,47 @@ export function ConfirmDeleteModal({
   onConfirm,
   onCancel,
 }: ConfirmDeleteModalProps) {
+  const [isClosing, setIsClosing] = useState(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const requestCancel = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      onCancel();
+    }, 175);
+  }, [isClosing, onCancel]);
+
+  useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      previousFocusRef.current?.focus?.();
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isDeleting) {
-        onCancel();
+        requestCancel();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isDeleting, onCancel]);
+  }, [isDeleting, requestCancel]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171715]/40 p-4 backdrop-blur-[2px]"
+      className={`${
+        isClosing ? 'animate-backdrop-exit pointer-events-none' : 'animate-backdrop-enter'
+      } fixed inset-0 z-50 flex items-center justify-center bg-[#080808]/55 dark:bg-black/80 p-4 backdrop-blur-[4px] overflow-y-auto`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
-          onCancel();
+          requestCancel();
         }
       }}
     >
@@ -39,44 +64,50 @@ export function ConfirmDeleteModal({
         aria-modal="true"
         aria-labelledby="delete-task-title"
         aria-describedby="delete-task-desc"
-        className="w-full max-w-md rounded-2xl border border-[#E5E5DF] bg-white p-6 shadow-xl"
+        className={`${
+          isClosing ? 'animate-modal-exit' : 'animate-modal-enter'
+        } my-auto w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-[#DFDDD5] bg-[#F5F4F0] p-6 shadow-2xl dark:border-[#262624] dark:bg-[#111110]`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#B42318]/25 bg-[#FEF2F2] text-[#B42318] dark:border-[#E55A52]/35 dark:bg-[#211212] dark:text-[#F49A95]">
               <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <h2
               id="delete-task-title"
-              className="font-display text-lg font-semibold tracking-tight text-[#171715]"
+              className="font-editorial text-2xl font-normal tracking-[-0.02em] text-[#141413] dark:text-[#F2F1EC]"
             >
-              Remove this task?
+              Remove <span className="italic">this task?</span>
             </h2>
           </div>
           <button
             type="button"
-            onClick={onCancel}
+            onClick={requestCancel}
             disabled={isDeleting}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]"
+            className="btn-spring inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#DFDDD5] text-[#66635B] hover:border-[#141413] hover:text-[#141413] disabled:opacity-50 cursor-pointer dark:border-[#2A2A27] dark:text-[#989790] dark:hover:border-[#F2F1EC] dark:hover:text-[#F2F1EC]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p id="delete-task-desc" className="mt-4 text-sm leading-relaxed text-stone-600">
+        <p
+          id="delete-task-desc"
+          className="mt-4 text-sm leading-relaxed text-[#5E5B53] dark:text-[#989790]"
+        >
           You&apos;re about to permanently remove{' '}
-          <span className="font-semibold text-[#171715]">&ldquo;{taskTitle}&rdquo;</span> from
-          your workspace. To make sure it&apos;s intentional, press and hold the button below for
-          three full seconds.
+          <span className="font-semibold text-[#141413] dark:text-[#F2F1EC]">
+            &ldquo;{taskTitle}&rdquo;
+          </span>
+          . Press and hold the button below for three full seconds to confirm.
         </p>
 
-        <div className="mt-6 flex items-start justify-between gap-3 pt-4 border-t border-stone-100">
+        <div className="mt-6 flex items-start justify-between gap-3 pt-4 border-t border-[#DFDDD5] dark:border-[#20201E]">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={requestCancel}
             disabled={isDeleting}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E2E2DC] bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50 transition-colors disabled:opacity-50 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]"
+            className="btn-spring inline-flex h-10 items-center justify-center rounded-full border border-[#DFDDD5] px-4 text-sm font-medium text-[#5E5B53] hover:border-[#141413] hover:text-[#141413] disabled:opacity-50 whitespace-nowrap cursor-pointer dark:border-[#2C2C29] dark:text-[#A5A49D] dark:hover:border-[#F2F1EC] dark:hover:text-[#F2F1EC]"
           >
             Keep it
           </button>

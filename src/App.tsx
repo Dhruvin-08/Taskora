@@ -165,11 +165,11 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F6F6F3] flex flex-col items-center justify-center gap-4 px-4">
+      <div className="min-h-screen bg-[#F5F4F0] dark:bg-[#080808] flex flex-col items-center justify-center gap-4 px-4 transition-colors duration-200">
         <Logo />
-        <div className="inline-flex items-center gap-2 text-sm text-stone-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>Opening your desk...</span>
+        <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.1em] text-[#7D7A71] dark:text-[#787770]">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <span>Opening desk</span>
         </div>
       </div>
     );
@@ -190,35 +190,37 @@ export default function App() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#F6F6F3] flex flex-col items-center justify-center px-4">
-        <div className="w-full max-w-sm rounded-2xl border border-[#E5E5DF] bg-white p-6 text-center space-y-4">
+      <div className="min-h-screen bg-[#F5F4F0] dark:bg-[#080808] flex flex-col items-center justify-center px-4 transition-colors duration-200">
+        <div className="animate-masthead-enter w-full max-w-sm border-t border-b border-[#DFDDD5] dark:border-[#1E1E1C] py-8 text-center space-y-5">
           <div className="flex justify-center">
             <Logo />
           </div>
           {profileError ? (
             <>
-              <p className="text-sm text-red-700 leading-relaxed">{profileError}</p>
+              <p className="text-sm text-[#991B1B] dark:text-[#FCA5A5] leading-relaxed">
+                {profileError}
+              </p>
               <div className="flex items-center justify-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => void performProfileSync()}
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#171715] px-4 text-sm font-semibold text-white hover:bg-[#2C2C28] transition-colors"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#141413] px-5 text-sm font-semibold text-[#F5F4F0] hover:bg-[#2A2A27] transition-colors cursor-pointer dark:bg-[#F2F1EC] dark:text-[#080808] dark:hover:bg-[#E1E0D9]"
                 >
                   Retry
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E2E2DC] bg-white px-4 text-sm font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[#DFDDD5] px-5 text-sm font-medium text-[#5E5B53] hover:border-[#141413] hover:text-[#141413] transition-colors cursor-pointer dark:border-[#2C2C29] dark:text-[#A5A49D] dark:hover:border-[#F2F1EC] dark:hover:text-[#F2F1EC]"
                 >
                   Sign out
                 </button>
               </div>
             </>
           ) : (
-            <div className="inline-flex items-center gap-2 text-sm text-stone-500">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Preparing your workspace...</span>
+            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.1em] text-[#7D7A71] dark:text-[#787770]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Preparing workspace</span>
             </div>
           )}
         </div>
