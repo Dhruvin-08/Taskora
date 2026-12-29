@@ -1,0 +1,6 @@
+{
+  "name": "TaskFlow",
+  "description": "Smart task management application with secure user accounts, persistent PostgreSQL storage, priority and deadline tracking, and a clean white-theme dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
